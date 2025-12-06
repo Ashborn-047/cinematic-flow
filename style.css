@@ -1,0 +1,155 @@
+body {
+    margin: 0;
+    overflow: hidden;
+    background: radial-gradient(circle at 30% 50%, #1a1a1a 0%, #000000 100%);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: 100vh;
+    font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif;
+    color: #b39b5f;
+}
+
+/* --- Layout Container --- */
+#studio-layout {
+    display: flex;
+    gap: 60px;
+    align-items: center;
+    justify-content: center;
+    width: 95vw;
+    max-width: 1600px;
+    height: 90vh;
+}
+
+/* --- The Gallery Frame --- */
+#gallery-container {
+    position: relative;
+    box-shadow: 0 40px 100px rgba(0,0,0,0.9); 
+    
+    /* Default to 16:9 */
+    aspect-ratio: 16/9;
+    height: auto;
+    width: 65%; /* Take up most of the space */
+    max-height: 80vh;
+    
+    /* FRAME DESIGN */
+    background: #000;
+    border: 2px solid #b39b5f; 
+    outline: 20px solid #1f1f1f; 
+    
+    transition: all 0.6s cubic-bezier(0.25, 0.8, 0.25, 1);
+}
+
+/* Vertical Mode Modifier */
+#gallery-container.vertical-mode {
+    aspect-ratio: 9/16;
+    width: auto;
+    height: 80vh; 
+}
+
+#canvas-wrapper {
+    width: 100%;
+    height: 100%;
+    background: #000;
+    position: relative; /* Ensure overlay sits correctly */
+}
+
+canvas {
+    width: 100%;
+    height: 100%;
+    display: block;
+}
+
+/* --- Transition Overlay (The "Curtain") --- */
+#transition-overlay {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: #000; /* Pure black curtain */
+    opacity: 0;
+    pointer-events: none; /* Let clicks pass through when invisible */
+    z-index: 10;
+    
+    /* Default: Slow Cinematic Fade Out */
+    transition: opacity 1.5s ease-in-out;
+}
+
+/* Class to trigger the "Blackout" instantly */
+#transition-overlay.active {
+    opacity: 1;
+    /* Fast fade in to black */
+    transition: opacity 0.2s ease-out;
+}
+
+/* --- Right Control Panel (Command Station) --- */
+#control-panel {
+    width: 300px;
+    display: flex;
+    flex-direction: column;
+    gap: 30px;
+    background: rgba(20, 20, 20, 0.5);
+    padding: 40px 30px;
+    border-radius: 4px;
+    border-left: 1px solid rgba(179, 155, 95, 0.2);
+    backdrop-filter: blur(10px);
+}
+
+h3 {
+    margin: 0 0 10px 0;
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 3px;
+    color: rgba(179, 155, 95, 0.6);
+    border-bottom: 1px solid rgba(179, 155, 95, 0.2);
+    padding-bottom: 8px;
+}
+
+.control-group {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+
+/* Buttons */
+.btn {
+    flex: 1;
+    background: rgba(0,0,0,0.4);
+    color: #b39b5f;
+    border: 1px solid rgba(179, 155, 95, 0.3);
+    padding: 12px;
+    border-radius: 2px;
+    cursor: pointer;
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    font-weight: 600;
+    transition: all 0.3s ease;
+    text-align: center;
+    white-space: nowrap;
+}
+
+.btn:hover, .btn.active {
+    background: #b39b5f;
+    color: #000;
+    box-shadow: 0 0 15px rgba(179, 155, 95, 0.4);
+}
+
+.btn-full {
+    width: 100%;
+}
+
+/* Recording State */
+.btn.recording {
+    background: #a33;
+    color: white;
+    border-color: #f00;
+    animation: pulse 2s infinite;
+}
+
+@keyframes pulse {
+    0% { box-shadow: 0 0 0 0 rgba(170, 51, 51, 0.7); }
+    70% { box-shadow: 0 0 0 10px rgba(170, 51, 51, 0); }
+    100% { box-shadow: 0 0 0 0 rgba(170, 51, 51, 0); }
+}
