@@ -1,0 +1,446 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cinematic Flow Gallery - Studio Edition</title>
+    <style>
+        body {
+            margin: 0;
+            overflow: hidden;
+            background: radial-gradient(circle at 30% 50%, #1a1a1a 0%, #000000 100%);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            height: 100vh;
+            font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif;
+            color: #b39b5f;
+        }
+
+        /* --- Layout Container --- */
+        #studio-layout {
+            display: flex;
+            gap: 60px;
+            align-items: center;
+            justify-content: center;
+            width: 95vw;
+            max-width: 1600px;
+            height: 90vh;
+        }
+
+        /* --- The Gallery Frame --- */
+        #gallery-container {
+            position: relative;
+            box-shadow: 0 40px 100px rgba(0,0,0,0.9); 
+            
+            /* Default to 16:9 */
+            aspect-ratio: 16/9;
+            height: auto;
+            width: 65%; /* Take up most of the space */
+            max-height: 80vh;
+            
+            /* FRAME DESIGN */
+            background: #000;
+            border: 2px solid #b39b5f; 
+            outline: 20px solid #1f1f1f; 
+            
+            transition: all 0.6s cubic-bezier(0.25, 0.8, 0.25, 1);
+        }
+
+        /* Vertical Mode Modifier */
+        #gallery-container.vertical-mode {
+            aspect-ratio: 9/16;
+            width: auto;
+            height: 80vh; 
+        }
+
+        #canvas-wrapper {
+            width: 100%;
+            height: 100%;
+            background: #000;
+            position: relative; /* Ensure overlay sits correctly */
+        }
+
+        canvas {
+            width: 100%;
+            height: 100%;
+            display: block;
+        }
+
+        /* --- Transition Overlay (The "Curtain") --- */
+        #transition-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: #000; /* Pure black curtain */
+            opacity: 0;
+            pointer-events: none; /* Let clicks pass through when invisible */
+            z-index: 10;
+            
+            /* Default: Slow Cinematic Fade Out */
+            transition: opacity 1.5s ease-in-out;
+        }
+
+        /* Class to trigger the "Blackout" instantly */
+        #transition-overlay.active {
+            opacity: 1;
+            /* Fast fade in to black */
+            transition: opacity 0.2s ease-out;
+        }
+
+        /* --- Right Control Panel (Command Station) --- */
+        #control-panel {
+            width: 300px;
+            display: flex;
+            flex-direction: column;
+            gap: 30px;
+            background: rgba(20, 20, 20, 0.5);
+            padding: 40px 30px;
+            border-radius: 4px;
+            border-left: 1px solid rgba(179, 155, 95, 0.2);
+            backdrop-filter: blur(10px);
+        }
+
+        h3 {
+            margin: 0 0 10px 0;
+            font-size: 10px;
+            text-transform: uppercase;
+            letter-spacing: 3px;
+            color: rgba(179, 155, 95, 0.6);
+            border-bottom: 1px solid rgba(179, 155, 95, 0.2);
+            padding-bottom: 8px;
+        }
+
+        .control-group {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        /* Buttons */
+        .btn {
+            flex: 1;
+            background: rgba(0,0,0,0.4);
+            color: #b39b5f;
+            border: 1px solid rgba(179, 155, 95, 0.3);
+            padding: 12px;
+            border-radius: 2px;
+            cursor: pointer;
+            font-size: 11px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            font-weight: 600;
+            transition: all 0.3s ease;
+            text-align: center;
+            white-space: nowrap;
+        }
+
+        .btn:hover, .btn.active {
+            background: #b39b5f;
+            color: #000;
+            box-shadow: 0 0 15px rgba(179, 155, 95, 0.4);
+        }
+
+        .btn-full {
+            width: 100%;
+        }
+
+        /* Recording State */
+        .btn.recording {
+            background: #a33;
+            color: white;
+            border-color: #f00;
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0% { box-shadow: 0 0 0 0 rgba(170, 51, 51, 0.7); }
+            70% { box-shadow: 0 0 0 10px rgba(170, 51, 51, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(170, 51, 51, 0); }
+        }
+
+    </style>
+</head>
+<body>
+
+    <div id="studio-layout">
+        
+        <!-- Art Frame -->
+        <div id="gallery-container">
+            <div id="canvas-wrapper">
+                <canvas id="artCanvas"></canvas>
+                <!-- The new Transition Curtain -->
+                <div id="transition-overlay"></div>
+            </div>
+        </div>
+
+        <!-- Control Station -->
+        <div id="control-panel">
+            
+            <!-- Format Switcher -->
+            <div>
+                <h3>Format</h3>
+                <div class="control-group">
+                    <button class="btn" id="fmt-vertical" onclick="setFormat('vertical')">9:16 Vertical</button>
+                    <button class="btn active" id="fmt-cinematic" onclick="setFormat('cinematic')">16:9 Cinematic</button>
+                </div>
+            </div>
+
+            <!-- Playback -->
+            <div>
+                <h3>Controls</h3>
+                <div class="control-group">
+                    <button class="btn btn-full" onclick="togglePause()">Pause / Play</button>
+                    <button class="btn btn-full" onclick="resetArt()">Regenerate</button>
+                </div>
+            </div>
+
+            <!-- Export -->
+            <div>
+                <h3>Video Export</h3>
+                <div class="control-group">
+                    <button class="btn btn-full" id="recordBtn" onclick="startRecording(5)">Record 5s</button>
+                    <button class="btn btn-full" id="recordBtnLong" onclick="startRecording(10)">Record 10s</button>
+                </div>
+            </div>
+
+        </div>
+
+    </div>
+
+    <script>
+        // --- Configuration ---
+        const config = {
+            width: 1920,   
+            height: 1080,
+            particleCount: 4500,
+            bgFade: 'rgba(5, 5, 8, 0.08)',
+            baseSpeed: 1.2, 
+            noiseScale: 0.0008, 
+            colorSpeed: 0.05
+        };
+
+        const canvas = document.getElementById('artCanvas');
+        const ctx = canvas.getContext('2d');
+        const container = document.getElementById('gallery-container');
+
+        // Set initial resolution
+        canvas.width = config.width;
+        canvas.height = config.height;
+
+        let particles = [];
+        let isRunning = true;
+        let time = 0;
+        let mouseX = 0.5, mouseY = 0.5;
+        let targetMouseX = 0.5, targetMouseY = 0.5;
+
+        // --- Format Switching Logic ---
+        function setFormat(mode) {
+            const btnVert = document.getElementById('fmt-vertical');
+            const btnCine = document.getElementById('fmt-cinematic');
+
+            // Trigger transition before switching format
+            triggerTransition(() => {
+                if (mode === 'vertical') {
+                    container.classList.add('vertical-mode');
+                    config.width = 1080;
+                    config.height = 1920;
+                    config.noiseScale = 0.001; 
+                    btnVert.classList.add('active');
+                    btnCine.classList.remove('active');
+                } else {
+                    container.classList.remove('vertical-mode');
+                    config.width = 1920;
+                    config.height = 1080;
+                    config.noiseScale = 0.0008;
+                    btnVert.classList.remove('active');
+                    btnCine.classList.add('active');
+                }
+                canvas.width = config.width;
+                canvas.height = config.height;
+                initParticles(); // Re-init without fade since we handled it
+            });
+        }
+
+        // --- Interaction ---
+        canvas.addEventListener('mousemove', (e) => {
+            const rect = canvas.getBoundingClientRect();
+            targetMouseX = (e.clientX - rect.left) / rect.width;
+            targetMouseY = (e.clientY - rect.top) / rect.height;
+        });
+
+        // --- Core Logic ---
+        function getFlowAngle(x, y, z) {
+            const angle1 = (Math.sin(x) + Math.cos(y) + z) * Math.PI;
+            const angle2 = (Math.cos(x * 0.5) + Math.sin(y * 0.5)) * Math.PI;
+            const angle3 = (Math.sin(x * 0.2 + z) + Math.cos(y * 0.2)) * Math.PI;
+            return (angle1 + angle2 + angle3) * 0.33;
+        }
+
+        class Particle {
+            constructor() { this.reset(true); }
+
+            reset(randomizeValues = false) {
+                this.x = Math.random() * config.width;
+                this.y = Math.random() * config.height;
+                this.prevX = this.x;
+                this.prevY = this.y;
+                this.speedVar = 0.8 + Math.random() * 0.4; 
+                if (randomizeValues) this.hueOffset = Math.random() * 60; 
+            }
+
+            update(flowZ, parallaxX, parallaxY) {
+                this.prevX = this.x;
+                this.prevY = this.y;
+
+                const angle = getFlowAngle(
+                    (this.x * config.noiseScale) + parallaxX, 
+                    (this.y * config.noiseScale) + parallaxY, 
+                    flowZ
+                );
+
+                const vx = Math.cos(angle) * config.baseSpeed * this.speedVar;
+                const vy = Math.sin(angle) * config.baseSpeed * this.speedVar;
+
+                this.x += vx;
+                this.y += vy;
+
+                if (this.x < 0 || this.x > config.width || this.y < 0 || this.y > config.height) {
+                    this.reset();
+                    this.prevX = this.x; 
+                    this.prevY = this.y;
+                }
+            }
+
+            draw() {
+                const dx = this.x - this.prevX;
+                const dy = this.y - this.prevY;
+                const dist = Math.sqrt(dx*dx + dy*dy);
+                
+                if (dist > 50 || dist < 0.1) return;
+
+                ctx.beginPath();
+                ctx.moveTo(this.prevX, this.prevY);
+                ctx.lineTo(this.x, this.y);
+
+                const baseHue = 180 + Math.sin(time * 0.3) * 60; 
+                const lightness = 40 + (dist * 10); 
+                
+                ctx.strokeStyle = `hsla(${baseHue + this.hueOffset}, 75%, ${lightness}%, 0.6)`;
+                ctx.lineWidth = 1.5; 
+                ctx.lineCap = 'round';
+                ctx.stroke();
+            }
+        }
+
+        function initParticles() {
+            particles = [];
+            ctx.fillStyle = '#050505';
+            ctx.fillRect(0, 0, config.width, config.height);
+            for (let i = 0; i < config.particleCount; i++) particles.push(new Particle());
+        }
+
+        function animate() {
+            if (isRunning) {
+                ctx.fillStyle = config.bgFade;
+                ctx.fillRect(0, 0, config.width, config.height);
+
+                const lerpFactor = 0.05;
+                mouseX += (targetMouseX - mouseX) * lerpFactor;
+                mouseY += (targetMouseY - mouseY) * lerpFactor;
+
+                const pX = (mouseX - 0.5) * 1.5; 
+                const pY = (mouseY - 0.5) * 1.5;
+
+                time += config.colorSpeed * 0.1;
+                const flowZ = time * 0.15; 
+
+                particles.forEach(p => {
+                    p.update(flowZ, pX * 0.5, pY * 0.5); 
+                    p.draw();
+                });
+            }
+            requestAnimationFrame(animate);
+        }
+
+        // --- Transition Helper ---
+        function triggerTransition(callback) {
+            const overlay = document.getElementById('transition-overlay');
+            
+            // 1. Instant fade to black
+            overlay.classList.add('active');
+            
+            // 2. Perform the reset action after curtain is down (300ms)
+            setTimeout(() => {
+                if(callback) callback();
+                
+                // 3. Fade out slowly to reveal (after delay)
+                setTimeout(() => {
+                    overlay.classList.remove('active');
+                }, 200); 
+            }, 300);
+        }
+
+        // --- Controls ---
+        function togglePause() { isRunning = !isRunning; }
+        
+        function resetArt() {
+            triggerTransition(() => {
+                ctx.fillStyle = '#050505';
+                ctx.fillRect(0,0,config.width,config.height);
+                initParticles();
+            });
+        }
+
+        // --- Recorder ---
+        let mediaRecorder;
+        let recordedChunks = [];
+
+        function startRecording(seconds) {
+            const stream = canvas.captureStream(60); 
+            const mimeType = MediaRecorder.isTypeSupported("video/webm; codecs=vp9") 
+                ? "video/webm; codecs=vp9" : "video/webm";
+
+            mediaRecorder = new MediaRecorder(stream, {
+                mimeType: mimeType,
+                videoBitsPerSecond: 8000000
+            });
+
+            const btn5 = document.getElementById('recordBtn');
+            const btn10 = document.getElementById('recordBtnLong');
+            const activeBtn = seconds === 5 ? btn5 : btn10;
+            const originalText = activeBtn.innerText;
+
+            activeBtn.innerText = "RECORDING...";
+            activeBtn.classList.add('recording');
+            recordedChunks = [];
+
+            mediaRecorder.ondataavailable = (e) => {
+                if (e.data.size > 0) recordedChunks.push(e.data);
+            };
+
+            mediaRecorder.onstop = () => {
+                const blob = new Blob(recordedChunks, { type: mimeType });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement("a");
+                a.style.display = "none";
+                a.href = url;
+                a.download = `flow_${config.width > config.height ? 'cinematic' : 'vertical'}_${Date.now()}.webm`;
+                document.body.appendChild(a);
+                a.click();
+                window.URL.revokeObjectURL(url);
+                activeBtn.innerText = originalText;
+                activeBtn.classList.remove('recording');
+            };
+
+            mediaRecorder.start();
+            setTimeout(() => mediaRecorder.stop(), seconds * 1000);
+        }
+
+        initParticles();
+        animate();
+    </script>
+</body>
+</html>
